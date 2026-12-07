@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="landscape">
+  <title>HUMAN vs ALIEN</title>
+  <style>
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090a22;
+      --bg-panel: rgba(20, 15, 50, 0.88);
+      --neon-blue: #38e8ff;
+      --neon-cyan: #5cf2e8;
+      --neon-purple: #b97cff;
+      --neon-green: #5cff2e;
+      --neon-pink: #ff4d8d;
+      --neon-magenta: #ff5ca8;
+      --neon-gold: #ffe047;
+      --text-main: #f6f8ff;
+      --text-muted: #b8c2eb;
+      --font-ui: 'VarelaRound', 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', 'Yu Gothic', 'Meiryo', sans-serif;
+      --font-display: 'LilitaOne', 'VarelaRound', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+    }
+
+    .top-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      white-space: nowrap;
+      flex-shrink: 0;
+      pointer-events: auto;
+      background: linear-gradient(155deg, rgba(26, 18, 64, 0.9), rgba(15, 13, 40, 0.92));
+      border: 1.8px solid rgba(92, 242, 232, 0.52);
+      border-radius: 16px;
+      padding: 7px 14px;
+      box-shadow: 0 4px 16px rgba(10, 6, 30, 0.5), 0 0 12px rgba(185, 124, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .turn-badge {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 18px;
+      letter-spacing: 0.05em;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px rgba(92, 242, 232, 0.45);
+    }
+
+    .ops-main {
+      font-weight: 700;
+      font-size: 14px;
+      color: #ffffff;
+    }
+
+    .ops-main .ops-num {
+      font-family: var(--font-display);
+      font-weight: 400;
+      color: var(--neon-gold);
+      font-size: 18px;
+      margin: 0 2px;
+      text-shadow: 0 0 8px rgba(255, 224, 71, 0.35);
+    }
+
+    .phase-pill {
+      border-color: rgba(185, 124, 255, 0.62);
+      box-shadow: 0 4px 14px rgba(10, 6, 30, 0.45), 0 0 12px rgba(185, 124, 255, 0.22);
+    }
+
+    .phase-pill.phase-thinking {
+      border-color: rgba(92, 242, 232, 0.72);
+      color: #8bf9ff;
+    }
+    .phase-pill.phase-moving {
+      border-color: rgba(255, 224, 71, 0.8);
+      color: var(--neon-gold);
+    }
+    .phase-pill.phase-result {
+      border-color: rgba(255, 92, 168, 0.82);
+      color: #ff99cb;
+    }
+
+    .phase-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      animation: pulseDot 1.3s ease-in-out infinite;
+    }
+
+    .phase-label {
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: 0.04em;
+    }
+
+    .count-pill {
+      font-size: 13px;
+      font-weight: 700;
+      gap: 12px;
+      border-color: rgba(185, 124, 255, 0.48);
+    }
+    .count-human { color: #96f7ec; }
+    .count-alien { color: #7dff4d; }
+
+    .mode-pill {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 7px 12px;
+    }
+    .mode-pill.mode-invasion {
+      border-color: rgba(255, 92, 168, 0.82);
+      color: #ffb8da;
+      box-shadow: 0 4px 14px rgba(10, 6, 30, 0.45), 0 0 12px rgba(255, 92, 168, 0.28);
+    }
+    .mode-pill.mode-survival {
+      border-color: rgba(92, 255, 46, 0.78);
+      color: #a6ff8c;
+      box-shadow: 0 4px 14px rgba(10, 6, 30, 0.45), 0 0 12px rgba(92, 255, 46, 0.26);
+    }
+    .mode-pill.mode-tutorial {
+      border-color: rgba(92, 242, 232, 0.82);
+      color: #9ff9ff;
+      box-shadow: 0 4px 14px rgba(10, 6, 30, 0.45), 0 0 12px rgba(92, 242, 232, 0.28);
+    }
+
+    /* Tutorial Guide Panel */
+    #tutorial-panel {
+      display: none;
+      align-self: center;
+      pointer-events: auto;
+      max-width: 620px;
+      width: min(92vw, 620px);
+      background: linear-gradient(160deg, rgba(22, 18, 60, 0.94), rgba(12, 13, 40, 0.95));
+      border: 2px solid rgba(92, 242, 232, 0.78);
+      border-radius: 20px;
+      padding: 12px 18px;
+      box-shadow: 0 8px 28px rgba(6, 4, 24, 0.6), 0 0 18px rgba(92, 242, 232, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      text-align: center;
+    }
+    #tutorial-panel.visible {
+      display: block;
+    }
+
+    .tut-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tut-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--neon-gold);
+      text-shadow: 0 0 8px rgba(255, 224, 71, 0.35);
+    }
+
+    .tut-steps {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tut-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(185, 124, 255, 0.35);
+    }
+    .tut-dot.active {
+      color: #0b0e28;
+      background: var(--neon-cyan);
+      border-color: #ffffff;
+      box-shadow: 0 0 10px rgba(92, 242, 232, 0.75);
+    }
+    .tut-dot.done {
+      color: #091d0e;
+      background: var(--neon-green);
+      border-color: #d6ffc8;
+      box-shadow: 0 0 8px rgba(92, 255, 46, 0.6);
+    }
+
+    .tut-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #eef4ff;
+      text-align: left;
+    }
+
+    /* Buttons */
+    .neon-btn {
+      pointer-events: auto;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      border-radius: 16px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease, opacity 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1.8px solid rgba(56, 232, 255, 0.75);
+      background: linear-gradient(160deg, rgba(30, 22, 74, 0.94), rgba(16, 15, 46, 0.96));
+      color: var(--text-main);
+      padding: 8px 14px;
+      font-size: 14px;
+      box-shadow: 0 3px 12px rgba(8, 6, 28, 0.45), 0 0 10px rgba(56, 232, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .neon-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 6px 16px rgba(8, 6, 28, 0.5), 0 0 16px rgba(92, 242, 232, 0.48);
+      filter: brightness(1.1);
+    }
+
+    .neon-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.96);
+    }
+
+    .neon-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-rules {
+      border-color: rgba(185, 124, 255, 0.85);
+      box-shadow: 0 3px 12px rgba(8, 6, 28, 0.45), 0 0 12px rgba(185, 124, 255, 0.28);
+    }
+    .btn-rules:hover:not(:disabled) {
+      box-shadow: 0 6px 16px rgba(8, 6, 28, 0.5), 0 0 18px rgba(185, 124, 255, 0.58);
+    }
+
+    .btn-icon {
+      padding: 8px 12px;
+      min-width: 40px;
+    }
+
+    /* Bottom Bar */
+    .bottom-hud {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bottom-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hint-pill {
+      pointer-events: none;
+      background: rgba(18, 14, 46, 0.86);
+      border: 1.5px solid rgba(185, 124, 255, 0.36);
+      border-radius: 14px;
+      padding: 7px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      box-shadow: 0 3px 12px rgba(8, 6, 28, 0.4);
+    }
+
+    .btn-start-move {
+      padding: 13px 28px;
+      font-size: 18px;
+      border-radius: 999px;
+      border: 2px solid var(--neon-green);
+      background: linear-gradient(135deg, rgba(28, 86, 44, 0.95), rgba(18, 52, 58, 0.95));
+      color: #e6ffdf;
+      box-shadow: 0 5px 18px rgba(8, 6, 28, 0.55), 0 0 16px rgba(92, 255, 46, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    .btn-start-move:hover:not(:disabled) {
+      box-shadow: 0 8px 22px rgba(8, 6, 28, 0.6), 0 0 24px rgba(92, 255, 46, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-tut-next {
+      padding: 13px 30px;
+      font-size: 18px;
+      border-radius: 999px;
+      border: 2px solid var(--neon-gold);
+      background: linear-gradient(135deg, rgba(114, 78, 18, 0.96), rgba(54, 24, 92, 0.96));
+      color: #fff8d4;
+      box-shadow: 0 5px 20px rgba(8, 6, 28, 0.55), 0 0 20px rgba(255, 224, 71, 0.45);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      display: none;
+    }
+
+    /* Start-of-Game Clear Condition Banner */
+    #goal-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.86);
+      z-index: 40;
+      padding: 20px 34px;
+      border-radius: 24px;
+      text-align: center;
+      background: linear-gradient(160deg, rgba(24, 15, 62, 0.96), rgba(12, 10, 36, 0.97));
+      border: 2.5px solid var(--neon-pink);
+      box-shadow: 0 16px 46px rgba(5, 3, 20, 0.78), 0 0 34px rgba(255, 77, 141, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.24s ease;
+      max-width: 90vw;
+      cursor: pointer;
+    }
+    #goal-banner.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+    #goal-banner.banner-invasion {
+      border-color: var(--neon-pink);
+      box-shadow: 0 16px 46px rgba(5, 3, 20, 0.78), 0 0 34px rgba(255, 77, 141, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    #goal-banner.banner-survival {
+      border-color: var(--neon-green);
+      box-shadow: 0 16px 46px rgba(5, 3, 20, 0.78), 0 0 34px rgba(92, 255, 46, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .goal-banner-mode {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    #goal-banner.banner-invasion .goal-banner-mode {
+      background: rgba(255, 77, 141, 0.22);
+      color: #ff9ec4;
+      border: 1px solid rgba(255, 77, 141, 0.6);
+    }
+    #goal-banner.banner-survival .goal-banner-mode {
+      background: rgba(92, 255, 46, 0.18);
+      color: #a8ff90;
+      border: 1px solid rgba(92, 255, 46, 0.58);
+    }
+
+    .goal-banner-text {
+      font-size: clamp(20px, 3.6vw, 30px);
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 16px rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    /* Toast message */
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(28, 17, 58, 0.95);
+      border: 1.8px solid var(--neon-gold);
+      color: var(--neon-gold);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 4px 18px rgba(8, 6, 28, 0.5), 0 0 14px rgba(255, 224, 71, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30;
+      max-width: calc(100vw - 24px);
+      white-space: normal;
+      text-align: center;
+    }
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Overlays (Title, Rules, Victory, Game Over, Tutorial Complete) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 8, 28, 0.56);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+    .overlay-backdrop.open {
+      display: flex;
+    }
+
+    .title-mute-btn {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 60;
+    }
+
+    .overlay-card {
+      background: linear-gradient(165deg, rgba(28, 20, 68, 0.95), rgba(14, 12, 38, 0.97));
+      border: 2px solid rgba(92, 242, 232, 0.75);
+      border-radius: 26px;
+      padding: 26px 30px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      box-shadow: 0 12px 40px rgba(6, 4, 22, 0.65), 0 0 28px rgba(185, 124, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      text-align: center;
+      position: relative;
+    }
+
+    .overlay-card.title-card {
+      max-width: 560px;
+      border-color: rgba(185, 124, 255, 0.85);
+      box-shadow: 0 14px 44px rgba(6, 4, 22, 0.7), 0 0 32px rgba(92, 242, 232, 0.22), 0 0 26px rgba(255, 77, 141, 0.22);
+      background: linear-gradient(165deg, rgba(26, 17, 66, 0.94), rgba(12, 11, 36, 0.96));
+    }
+
+    /* Decorative Retro-Future Title Emblem */
+    .title-emblem {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px 12px;
+      margin-bottom: 6px;
+    }
+
+    .title-ornament-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      color: var(--neon-gold);
+      font-size: 13px;
+      letter-spacing: 0.26em;
+    }
+    .title-ornament-line {
+      flex: 1;
+      max-width: 110px;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-purple));
+    }
+    .title-ornament-line.right {
+      background: linear-gradient(90deg, var(--neon-purple), var(--neon-green), transparent);
+    }
+
+    .title-main {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--font-display);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+    }
+
+    .title-word-human {
+      font-size: clamp(32px, 5.6vw, 48px);
+      color: #b4fff9;
+      text-shadow:
+        0 3px 0 #12405c,
+        0 0 14px rgba(56, 232, 255, 0.85),
+        0 0 28px rgba(56, 232, 255, 0.45);
+    }
+
+    .title-word-vs {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(16px, 2.6vw, 22px);
+      padding: 5px 11px;
+      border-radius: 12px;
+      color: #fff6b8;
+      background: linear-gradient(135deg, #ff4d8d, #9b4dff);
+      border: 2px solid #ffe047;
+      box-shadow: 0 0 16px rgba(255, 77, 141, 0.65), 0 0 10px rgba(255, 224, 71, 0.45);
+      transform: rotate(-6deg);
+      letter-spacing: 0.06em;
+    }
+
+    .title-word-alien {
+      font-size: clamp(32px, 5.6vw, 48px);
+      color: #d6ff9e;
+      text-shadow:
+        0 3px 0 #1b4d16,
+        0 0 14px rgba(92, 255, 46, 0.85),
+        0 0 28px rgba(92, 255, 46, 0.45);
+    }
+
+    .title-ornament-bar {
+      width: 78%;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan) 22%, var(--neon-pink) 50%, var(--neon-green) 78%, transparent);
+      box-shadow: 0 0 12px rgba(185, 124, 255, 0.55);
+    }
+
+    #victory-fireworks-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .overlay-card.victory-card {
+      position: relative;
+      z-index: 2;
+      border-color: var(--neon-gold);
+      box-shadow: 0 14px 44px rgba(6, 4, 22, 0.65), 0 0 36px rgba(255, 224, 71, 0.32), 0 0 22px rgba(92, 255, 46, 0.24);
+      max-width: 460px;
+    }
+
+    .overlay-card.gameover-card {
+      border-color: var(--neon-pink);
+      box-shadow: 0 14px 44px rgba(6, 4, 22, 0.65), 0 0 32px rgba(255, 77, 141, 0.34);
+      max-width: 460px;
+    }
+
+    .title-cast {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 22px;
+      margin: 10px 0 18px;
+    }
+    .title-cast img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(92, 242, 232, 0.35));
+      animation: jellyFloat 2.4s ease-in-out infinite;
+    }
+    .title-cast img.alien-img {
+      width: 74px;
+      height: 74px;
+      filter: drop-shadow(0 4px 12px rgba(92, 255, 46, 0.45));
+      animation-delay: 0.35s;
+    }
+
+    .mode-buttons {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      flex: 1 1 200px;
+      flex-direction: column;
+      gap: 4px;
+      padding: 14px 14px;
+      border-radius: 20px;
+      text-align: center;
+    }
+    .mode-btn-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .mode-btn-sub {
+      font-size: 12px;
+      font-weight: 400;
+      opacity: 0.92;
+    }
+
+    /* Swapped colors: Invasion = pinkish/magenta, Survival = greenish/lime */
+    .mode-btn-invasion {
+      border: 2px solid var(--neon-pink);
+      background: linear-gradient(145deg, rgba(132, 28, 86, 0.96), rgba(44, 22, 86, 0.96));
+      color: #fff0f7;
+      box-shadow: 0 6px 20px rgba(8, 6, 28, 0.5), 0 0 18px rgba(255, 77, 141, 0.38);
+    }
+    .mode-btn-invasion:hover:not(:disabled) {
+      box-shadow: 0 8px 24px rgba(8, 6, 28, 0.55), 0 0 24px rgba(255, 77, 141, 0.68);
+    }
+    .mode-btn-survival {
+      border: 2px solid var(--neon-green);
+      background: linear-gradient(145deg, rgba(34, 114, 46, 0.96), rgba(16, 62, 62, 0.96));
+      color: #eeffea;
+      box-shadow: 0 6px 20px rgba(8, 6, 28, 0.5), 0 0 18px rgba(92, 255, 46, 0.36);
+    }
+    .mode-btn-survival:hover:not(:disabled) {
+      box-shadow: 0 8px 24px rgba(8, 6, 28, 0.55), 0 0 24px rgba(92, 255, 46, 0.64);
+    }
+
+    .tutorial-btn-row {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+    }
+    .mode-btn-tutorial {
+      width: 100%;
+      padding: 11px 18px;
+      border-radius: 18px;
+      border: 2px solid var(--neon-cyan);
+      background: linear-gradient(145deg, rgba(22, 66, 108, 0.94), rgba(44, 24, 92, 0.95));
+      color: #e6fbff;
+      font-size: 16px;
+      box-shadow: 0 5px 16px rgba(8, 6, 28, 0.45), 0 0 16px rgba(92, 242, 232, 0.3);
+    }
+    .mode-btn-tutorial:hover:not(:disabled) {
+      box-shadow: 0 7px 20px rgba(8, 6, 28, 0.55), 0 0 22px rgba(92, 242, 232, 0.6);
+    }
+
+    .cta-big {
+      padding: 13px 28px;
+      font-size: 16px;
+      border-radius: 999px;
+      border-color: var(--neon-green);
+      background: linear-gradient(135deg, rgba(40, 126, 48, 0.96), rgba(20, 74, 68, 0.96));
+      color: #eeffea;
+      box-shadow: 0 6px 20px rgba(8, 6, 28, 0.5), 0 0 18px rgba(92, 255, 46, 0.38);
+    }
+
+    .end-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary-end {
+      padding: 12px 22px;
+      font-size: 15px;
+      border-radius: 999px;
+      border-color: rgba(92, 242, 232, 0.72);
+    }
+
+    /* Victory / Game Over Typography */
+    .victory-title {
+      font-size: clamp(28px, 5vw, 36px);
+      font-weight: 700;
+      color: var(--neon-gold);
+      text-shadow: 0 0 16px rgba(255, 224, 71, 0.6), 0 0 8px rgba(255, 92, 168, 0.45);
+      margin: 0 0 8px;
+    }
+    .victory-sub {
+      font-size: 15px;
+      font-weight: 700;
+      color: #c8ffb4;
+      margin: 0 0 22px;
+    }
+    .gameover-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 6vw, 42px);
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: var(--neon-pink);
+      text-shadow: 0 0 16px rgba(255, 77, 141, 0.6);
+      margin: 0 0 8px;
+    }
+    .gameover-sub {
+      font-size: 19px;
+      font-weight: 700;
+      color: #ffd6e6;
+      margin: 0 0 6px;
+    }
+    .gameover-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0 0 22px;
+    }
+
+    /* Rules Modal Content */
+    .rules-card {
+      text-align: left;
+      max-width: 620px;
+      border-color: rgba(185, 124, 255, 0.8);
+    }
+    .rules-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1.5px solid rgba(185, 124, 255, 0.35);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .rules-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--neon-cyan);
+    }
+    .rules-section {
+      margin-bottom: 11px;
+      padding: 10px 14px;
+      background: rgba(13, 12, 38, 0.72);
+      border: 1px solid rgba(92, 242, 232, 0.24);
+      border-radius: 14px;
+    }
+    .rules-section h3 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: var(--neon-gold);
+    }
+    .rules-section p, .rules-section ul {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.58;
+      color: #e2ebff;
+    }
+    .rules-section ul {
+      padding-left: 18px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.82); }
+    }
+    @keyframes jellyFloat {
+      0%, 100% { transform: translateY(0) scaleX(1.03) scaleY(0.97); }
+      50% { transform: translateY(-7px) scaleX(0.96) scaleY(1.04); }
+    }
+
+    /* Compact responsive adjustments for narrow / landscape-phone viewports */
+    @media (max-width: 960px), (max-height: 500px) {
+      #ui-layer { padding: 8px 12px; }
+      .top-stack { gap: 6px; }
+      .top-hud { gap: 6px; flex-wrap: wrap; }
+      .hud-left { gap: 6px; }
+      .hud-group { gap: 5px; }
+      .hud-pill { padding: 5px 10px; border-radius: 12px; gap: 6px; }
+      .mode-pill { font-size: 12px; padding: 5px 10px; }
+      .turn-badge { font-size: 14px; }
+      .ops-main { font-size: 12px; }
+      .ops-main .ops-num { font-size: 15px; }
+      .phase-label { font-size: 12px; }
+      .count-pill { font-size: 11.5px; gap: 7px; }
+      .neon-btn { padding: 6px 11px; font-size: 12.5px; border-radius: 12px; }
+      .btn-icon { padding: 6px 9px; min-width: 36px; min-height: 34px; }
+      .btn-start-move, .btn-tut-next { padding: 10px 20px; font-size: 15px; min-height: 42px; }
+      .hint-pill { display: none; }
+      #tutorial-panel { padding: 8px 14px; border-radius: 16px; width: min(94vw, 620px); }
+      .tut-header { margin-bottom: 4px; gap: 8px; }
+      .tut-title { font-size: 13.5px; }
+      .tut-text { font-size: 12px; line-height: 1.45; }
+      .tut-dot { width: 20px; height: 20px; font-size: 11px; }
+    }
+
+    /* Short landscape phone viewports (e.g. 844x390, 667x375) */
+    @media (max-height: 500px) {
+      #ui-layer { padding: 7px 12px; }
+      #toast { top: 50px; font-size: 12px; padding: 6px 14px; }
+      .overlay-backdrop { padding: 10px; }
+      .overlay-card { padding: 14px 18px; max-height: 94dvh; border-radius: 20px; }
+      .overlay-card.title-card { padding: 12px 18px; max-height: 94dvh; border-radius: 22px; }
+      .title-emblem { padding: 4px 8px 6px; margin-bottom: 2px; gap: 4px; }
+      .title-word-human, .title-word-alien { font-size: clamp(26px, 5vw, 38px); }
+      .title-word-vs { font-size: 15px; padding: 4px 9px; }
+      .title-cast { margin: 4px 0 8px; gap: 18px; }
+      .title-cast img { width: 46px; height: 46px; }
+      .title-cast img.alien-img { width: 50px; height: 50px; }
+      .mode-btn { padding: 8px 12px; border-radius: 16px; }
+      .mode-btn-title { font-size: 16px; }
+      .tutorial-btn-row { margin-top: 8px; }
+      .mode-btn-tutorial { padding: 8px 14px; font-size: 14px; border-radius: 14px; }
+      .title-mute-btn { top: 10px; right: 12px; }
+      .rules-header { padding-bottom: 7px; margin-bottom: 9px; }
+      .rules-header h2 { font-size: 17px; }
+      .rules-section { padding: 8px 12px; margin-bottom: 8px; }
+      .rules-section h3 { font-size: 13px; margin-bottom: 2px; }
+      .rules-section p, .rules-section ul { font-size: 12px; line-height: 1.45; }
+      .victory-title, .gameover-title { margin-bottom: 4px; font-size: clamp(24px, 5vw, 32px); }
+      .victory-sub, .gameover-desc { margin-bottom: 14px; font-size: 13.5px; }
+      #tutorial-panel { padding: 6px 14px; }
+      .tut-header { margin-bottom: 2px; }
+      .tut-text { font-size: 11.5px; line-height: 1.38; }
+    }
+
+    @media (max-width: 720px) and (max-height: 500px) {
+      .hud-pill { padding: 4px 8px; font-size: 11px; gap: 4px; }
+      .turn-badge { font-size: 12.5px; }
+      .ops-main { font-size: 11px; }
+      .ops-main .ops-num { font-size: 13.5px; }
+      .phase-label, .count-pill, .mode-pill { font-size: 11px; }
+      .neon-btn { padding: 4px 8px; font-size: 11.5px; }
+      .btn-icon { min-width: 30px; min-height: 30px; padding: 4px 6px; }
+    }
+
+    /* Portrait phone viewports (e.g. 390x844, 360x640, 412x915) */
+    @media (max-width: 680px) and (min-height: 501px) {
+      #ui-layer { padding: 10px 10px 14px; }
+      .top-stack { gap: 8px; }
+      .top-hud { gap: 6px; }
+      .hud-left { display: contents; }
+      #hud-mode-pill { order: 1; padding: 6px 10px; font-size: 12px; }
+      .hud-actions-group { order: 2; margin-left: auto; gap: 5px; flex-wrap: nowrap; }
+      .hud-stats-group { order: 3; width: 100%; justify-content: center; gap: 5px; }
+      .hud-stats-group .hud-pill { padding: 5px 8px; font-size: 11.5px; border-radius: 12px; gap: 5px; }
+      .turn-badge { font-size: 13px; }
+      .ops-main { font-size: 11.5px; }
+      .ops-main .ops-num { font-size: 14px; }
+      .phase-label { font-size: 11.5px; }
+      .count-pill { font-size: 11.5px; gap: 6px; }
+      .hud-actions-group .neon-btn { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+      .hud-actions-group .btn-icon { min-width: 36px; min-height: 36px; padding: 6px 8px; }
+      #tutorial-panel { width: 100%; padding: 10px 12px; }
+      .tut-title { font-size: 13.5px; }
+      .tut-text { font-size: 12.5px; line-height: 1.5; }
+      .bottom-hud { align-items: center; gap: 8px; }
+      .hint-pill {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 7px 10px;
+        font-size: 11px;
+        line-height: 1.35;
+        border-radius: 12px;
+      }
+      .btn-start-move, .btn-tut-next {
+        padding: 11px 22px;
+        font-size: 16px;
+        min-height: 46px;
+      }
+      #toast { top: 86px; font-size: 12.5px; padding: 7px 14px; }
+      #goal-banner { padding: 16px 20px; width: min(92vw, 420px); border-radius: 20px; }
+      .goal-banner-text { font-size: clamp(17px, 4.6vw, 24px); white-space: normal; }
+      .overlay-backdrop { padding: 12px; }
+      .overlay-card { padding: 20px 16px; border-radius: 22px; }
+      .overlay-card.title-card { padding: 20px 18px; }
+      .title-emblem { padding: 6px 6px 10px; }
+      .title-main { gap: 8px; flex-wrap: nowrap; }
+      .title-word-human, .title-word-alien { font-size: clamp(24px, 7.2vw, 38px); }
+      .title-word-vs { font-size: clamp(13px, 3.6vw, 18px); padding: 4px 8px; }
+      .title-cast { gap: 18px; margin: 8px 0 14px; }
+      .title-cast img { width: 56px; height: 56px; }
+      .title-cast img.alien-img { width: 62px; height: 62px; }
+      .mode-btn { padding: 12px 14px; min-height: 54px; }
+      .mode-btn-title { font-size: 18px; }
+      .mode-btn-tutorial { min-height: 46px; font-size: 15px; }
+      .rules-header h2 { font-size: 18px; }
+      .rules-section { padding: 10px 12px; }
+      .rules-section h3 { font-size: 13.5px; }
+      .rules-section p, .rules-section ul { font-size: 12.5px; line-height: 1.5; }
+    }
+
+    @media (max-width: 380px) and (min-height: 501px) {
+      .hud-stats-group { gap: 4px; }
+      .hud-stats-group .hud-pill { padding: 4px 6.5px; font-size: 11px; gap: 4px; }
+      .turn-badge { font-size: 12px; }
+      .ops-main { font-size: 11px; }
+      .ops-main .ops-num { font-size: 13px; }
+      .phase-label, .count-pill { font-size: 11px; gap: 5px; }
+    }
+  </style>
+  <script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script><script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <div class="top-stack" id="top-stack">
+      <div class="top-hud" id="top-hud">
+        <div class="hud-left">
+          <div class="hud-pill mode-pill mode-invasion" id="hud-mode-pill">
+            <span id="hud-mode">侵略戦略</span>
+          </div>
+          <div class="hud-group hud-stats-group" id="hud-stats-group">
+            <div class="hud-pill" id="hud-turn-pill">
+              <span class="turn-badge" id="hud-turn">TURN 1 / 4</span>
+            </div>
+            <div class="hud-pill" id="hud-ops-pill">
+              <div class="ops-main">操作 <span class="ops-num" id="hud-ops">0</span> / <span id="hud-ops-max">10</span></div>
+            </div>
+            <div class="hud-pill phase-pill phase-thinking" id="hud-phase-pill">
+              <span class="phase-dot"></span>
+              <span class="phase-label" id="hud-phase">思考</span>
+            </div>
+            <div class="hud-pill count-pill" id="hud-count-pill">
+              <span class="count-human" id="hud-humans">人間 8</span>
+              <span class="count-alien" id="hud-aliens">宇宙人 1</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group hud-actions-group" id="hud-actions-group">
+          <button type="button" class="neon-btn btn-icon" id="btn-mute" title="音声オン/オフ" aria-label="音声切替">🔊</button>
+          <button type="button" class="neon-btn btn-icon" id="btn-restart" title="リスタート (R)" aria-label="リスタート">↻</button>
+          <button type="button" class="neon-btn btn-rules" id="btn-rules">ルール</button>
+          <button type="button" class="neon-btn" id="btn-title" title="トップメニューへ">タイトル</button>
+        </div>
+      </div>
+
+      <!-- Tutorial Guide Card -->
+      <div id="tutorial-panel">
+        <div class="tut-header">
+          <div class="tut-title" id="tutorial-title">STEP 1 / 5　ルール① 侵略</div>
+          <div class="tut-steps" id="tutorial-steps"></div>
+        </div>
+        <p class="tut-text" id="tutorial-text"></p>
+      </div>
+    </div>
+
+    <div class="bottom-hud" id="bottom-hud">
+      <div class="hint-pill" id="hud-hint">
+        道クリック：封鎖 ／ 宇宙人ドラッグ：移動変更
+      </div>
+      <div class="bottom-actions" id="bottom-actions">
+        <button type="button" class="neon-btn btn-start-move" id="btn-start-move">移動開始</button>
+        <button type="button" class="neon-btn btn-tut-next" id="btn-tutorial-next">次へ →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start-of-Game Clear Condition Banner -->
+  <div id="goal-banner" class="banner-invasion">
+    <div class="goal-banner-mode" id="goal-banner-mode">侵略戦略</div>
+    <div class="goal-banner-text" id="goal-banner-text">４ターン以内に人間を滅ぼせ！</div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Title Overlay -->
+  <div class="overlay-backdrop open" id="title-overlay">
+    <button type="button" class="neon-btn btn-icon title-mute-btn" id="btn-title-mute" title="音声オン/オフ" aria-label="音声切替">🔊</button>
+    <div class="overlay-card title-card">
+      <div class="title-emblem">
+        <div class="title-ornament-top">
+          <span class="title-ornament-line"></span>
+          <span>✦ ★ ✦</span>
+          <span class="title-ornament-line right"></span>
+        </div>
+        <h1 class="title-main" aria-label="HUMAN vs ALIEN">
+          <span class="title-word-human">HUMAN</span>
+          <span class="title-word-vs">vs</span>
+          <span class="title-word-alien">ALIEN</span>
+        </h1>
+        <div class="title-ornament-bar"></div>
+      </div>
+
+      <div class="title-cast">
+        <img src="assets/sprites/human_normal.png" alt="人間">
+        <img src="assets/sprites/alien.png" class="alien-img" alt="宇宙人">
+        <img src="assets/sprites/human_alert.png" alt="警戒中の人間">
+      </div>
+
+      <div class="mode-buttons">
+        <button type="button" class="neon-btn mode-btn mode-btn-invasion" id="btn-mode-invasion" data-start="true" aria-label="侵略戦略モードで開始">
+          <span class="mode-btn-title">侵略戦略</span>
+          <span class="mode-btn-sub">4T / 操作10回</span>
+        </button>
+        <button type="button" class="neon-btn mode-btn mode-btn-survival" id="btn-mode-survival" aria-label="生存戦略モードで開始">
+          <span class="mode-btn-title">生存戦略</span>
+          <span class="mode-btn-sub">3T / 操作5回</span>
+        </button>
+      </div>
+      <div class="tutorial-btn-row">
+        <button type="button" class="neon-btn mode-btn-tutorial" id="btn-mode-tutorial" aria-label="チュートリアルを開始">
+          チュートリアル
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div class="overlay-backdrop" id="rules-overlay">
+    <div class="overlay-card rules-card">
+      <div class="rules-header">
+        <h2 id="rules-title">ルール — 侵略戦略</h2>
+        <button type="button" class="neon-btn" id="btn-rules-close">閉じる</button>
+      </div>
+
+      <div id="rules-content-invasion">
+        <div class="rules-section">
+          <h3>クリア条件</h3>
+          <p>4ターン以内に人間を<strong>0人</strong>にすればクリア。</p>
+        </div>
+        <div class="rules-section">
+          <h3>操作（全4ターン合計 10回）</h3>
+          <ul>
+            <li><strong>道封鎖（-1）</strong>：道をクリックで封鎖／解除。人間のみ通行不可。</li>
+            <li><strong>宇宙人誘導（-1）</strong>：ドラッグで行き先・経路を変更。</li>
+          </ul>
+        </div>
+        <div class="rules-section">
+          <h3>判定</h3>
+          <ul>
+            <li><strong>侵略</strong>：同じ部屋で <strong>宇宙人 ≧ 人間</strong> なら全員宇宙人に変換。</li>
+            <li><strong>警戒と地雷</strong>：侵略された部屋の隣の人間が警戒（！）になり、最初に通った道に地雷を設置。踏んだ宇宙人は消滅。</li>
+            <li><strong>繁殖</strong>：宇宙人0人・人間2人の部屋に人間が1人誕生。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="rules-content-survival" style="display: none;">
+        <div class="rules-section">
+          <h3>クリア条件</h3>
+          <p>3ターン終了時に<strong>人間 ＞ 宇宙人</strong>（または宇宙人0人）で勝利。</p>
+        </div>
+        <div class="rules-section">
+          <h3>操作（全3ターン合計 5回）</h3>
+          <ul>
+            <li><strong>道封鎖（-1）</strong>：道をクリックで封鎖／解除。人間のみ通行不可（宇宙人は通過）。</li>
+            <li><strong>移動指定なし</strong>：道の封鎖だけで戦況をコントロールしよう。</li>
+          </ul>
+        </div>
+        <div class="rules-section">
+          <h3>判定</h3>
+          <ul>
+            <li><strong>侵略</strong>：同じ部屋で <strong>宇宙人 ≧ 人間</strong> なら全員宇宙人に変換。</li>
+            <li><strong>警戒と地雷</strong>：初期の人間は全員警戒（！）。最初に通った道に地雷を設置し、踏んだ宇宙人は消滅。</li>
+            <li><strong>繁殖</strong>：宇宙人0人・人間2人の部屋に人間が1人誕生。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Overlay -->
+  <div class="overlay-backdrop" id="victory-overlay">
+    <canvas id="victory-fireworks-canvas" aria-hidden="true"></canvas>
+    <div class="overlay-card victory-card">
+      <h2 class="victory-title" id="victory-title">☆侵略完了☆</h2>
+      <div class="victory-sub" id="victory-sub">すべての人間を変換した！</div>
+      <div class="end-actions">
+        <button type="button" class="neon-btn cta-big" id="btn-victory-retry">もう一度プレイ</button>
+        <button type="button" class="neon-btn btn-secondary-end" id="btn-victory-title">タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div class="overlay-backdrop" id="gameover-overlay">
+    <div class="overlay-card gameover-card">
+      <h2 class="gameover-title">GAME OVER</h2>
+      <div class="gameover-sub" id="gameover-sub">侵略失敗…</div>
+      <p class="gameover-desc" id="gameover-desc">4ターン以内に滅ぼせませんでした</p>
+      <div class="end-actions">
+        <button type="button" class="neon-btn" id="btn-gameover-retry" style="border-color: var(--neon-pink); padding: 12px 28px; font-size: 16px; border-radius: 999px;">リトライ</button>
+        <button type="button" class="neon-btn btn-secondary-end" id="btn-gameover-title">タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial Complete Overlay -->
+  <div class="overlay-backdrop" id="tutorial-complete-overlay">
+    <div class="overlay-card victory-card">
+      <h2 class="victory-title">☆チュートリアル完了☆</h2>
+      <div class="victory-sub">さっそく好きな戦略で遊んでみよう！</div>
+      <div class="mode-buttons" style="margin-bottom: 12px;">
+        <button type="button" class="neon-btn mode-btn mode-btn-invasion" id="btn-tut-invasion">
+          <span class="mode-btn-title">侵略戦略</span>
+        </button>
+        <button type="button" class="neon-btn mode-btn mode-btn-survival" id="btn-tut-survival">
+          <span class="mode-btn-title">生存戦略</span>
+        </button>
+      </div>
+      <div class="end-actions">
+        <button type="button" class="neon-btn btn-secondary-end" id="btn-tut-title">タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
