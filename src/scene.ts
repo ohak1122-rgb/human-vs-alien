@@ -3176,9 +3176,8 @@ export class BoardScene extends Phaser.Scene {
 
     if (targetEntries.length === 0) return;
 
-    // Show '侵略中' tag on the targets while keeping their human look during the scuffle
+    // Keep targets in their human look during the scuffle (room-level '侵略中' tag indicates invasion)
     for (const { vis } of targetEntries) {
-      this.showCharStatusTag(vis, '侵略中', 0xff5ca8);
       vis.isAnimating = true;
     }
     for (const { vis } of invaderEntries) {
